@@ -1,6 +1,6 @@
 # Travel Destination Planner
 
-A full-stack travel destination management application with role-based access control, allowing admins to manage destinations and users to create wishlists.
+A full-stack travel destination planner application with role-based access control, allowing admins to manage destinations and users to create wishlists of places they want to visit.
 
 ## Tech Stack
 
@@ -149,3 +149,9 @@ The application automatically creates default accounts on startup:
 │       └── services/       # Angular services
 └── README.md
 ```
+
+## Login Credentials
+
+**Admin Account:**
+- Username: `admin`
+- Password: `admin123`
