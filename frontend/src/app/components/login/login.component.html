@@ -1,0 +1,99 @@
+<div class="login-container">
+  <mat-card class="login-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>{{ isRegisterMode ? 'person_add' : 'login' }}</mat-icon>
+        {{ isRegisterMode ? 'Create Account' : 'Welcome Back' }}
+      </mat-card-title>
+      <mat-card-subtitle>
+        {{ isRegisterMode ? 'Join our travel community' : 'Sign in to your account' }}
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <!-- Messages -->
+      <mat-error *ngIf="errorMessage" class="message-card error-message">
+        <mat-icon>error</mat-icon>
+        {{ errorMessage }}
+      </mat-error>
+
+      <div *ngIf="successMessage" class="message-card success-message">
+        <mat-icon>check_circle</mat-icon>
+        {{ successMessage }}
+      </div>
+
+      <!-- Login/Register Form -->
+      <form [formGroup]="currentForm" (ngSubmit)="onSubmit()" class="login-form">
+        <!-- Username Field -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Username</mat-label>
+          <input matInput 
+                 formControlName="username" 
+                 placeholder="Enter your username"
+                 [class.mat-form-field-invalid]="username?.invalid && username?.touched">
+          <mat-icon matPrefix>person</mat-icon>
+          <mat-error *ngIf="username?.invalid && username?.touched">
+            {{ getUsernameErrorMessage() }}
+          </mat-error>
+        </mat-form-field>
+
+        <!-- Password Field -->
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <input matInput 
+                 type="password" 
+                 formControlName="password" 
+                 placeholder="Enter your password"
+                 [class.mat-form-field-invalid]="password?.invalid && password?.touched">
+          <mat-icon matPrefix>lock</mat-icon>
+          <mat-error *ngIf="password?.invalid && password?.touched">
+            {{ getPasswordErrorMessage() }}
+          </mat-error>
+        </mat-form-field>
+
+        <!-- Password Requirements (only show in register mode) -->
+        <div *ngIf="isRegisterMode" class="password-requirements">
+          <p class="requirements-title">Password must contain:</p>
+          <ul class="requirements-list">
+            <li [class.valid]="hasMinLength(password?.value || '', 6)">
+              <mat-icon>{{ hasMinLength(password?.value || '', 6) ? 'check' : 'close' }}</mat-icon>
+              At least 6 characters
+            </li>
+            <li [class.valid]="hasLowercase(password?.value || '')">
+              <mat-icon>{{ hasLowercase(password?.value || '') ? 'check' : 'close' }}</mat-icon>
+              One lowercase letter
+            </li>
+            <li [class.valid]="hasUppercase(password?.value || '')">
+              <mat-icon>{{ hasUppercase(password?.value || '') ? 'check' : 'close' }}</mat-icon>
+              One uppercase letter
+            </li>
+            <li [class.valid]="hasNumber(password?.value || '')">
+              <mat-icon>{{ hasNumber(password?.value || '') ? 'check' : 'close' }}</mat-icon>
+              One number
+            </li>
+          </ul>
+        </div>
+
+        <!-- Submit Button -->
+        <button mat-raised-button 
+                color="primary" 
+                type="submit" 
+                class="submit-button full-width"
+                [disabled]="loading || currentForm.invalid">
+          <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+          <mat-icon *ngIf="!loading">{{ isRegisterMode ? 'person_add' : 'login' }}</mat-icon>
+          {{ loading ? 'Please wait...' : (isRegisterMode ? 'Create Account' : 'Sign In') }}
+        </button>
+      </form>
+    </mat-card-content>
+
+    <mat-card-actions>
+      <div class="toggle-mode">
+        <span>{{ isRegisterMode ? 'Already have an account?' : "Don't have an account?" }}</span>
+        <button mat-button color="accent" (click)="toggleMode()" [disabled]="loading">
+          {{ isRegisterMode ? 'Sign In' : 'Create Account' }}
+        </button>
+      </div>
+    </mat-card-actions>
+  </mat-card>
+</div>

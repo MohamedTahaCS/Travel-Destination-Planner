@@ -1,0 +1,161 @@
+<mat-toolbar color="primary" class="toolbar">
+  <mat-icon class="toolbar-icon">add_location</mat-icon>
+  <span class="toolbar-title">Add Destinations</span>
+  <span class="spacer"></span>
+  <button mat-raised-button (click)="navigateToApproved()" class="nav-btn">
+    <mat-icon>list</mat-icon> View Approved
+  </button>
+  <button mat-raised-button color="accent" (click)="authService.logout()">
+    <mat-icon>logout</mat-icon> Logout
+  </button>
+</mat-toolbar>
+
+<div class="container">
+  <!-- Messages -->
+  <mat-card *ngIf="errorMessage" class="message-card error-card">
+    <mat-icon>error</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button mat-icon-button (click)="errorMessage = ''">
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-card>
+
+  <mat-card *ngIf="successMessage" class="message-card success-card">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ successMessage }}</span>
+    <button mat-icon-button (click)="successMessage = ''">
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-card>
+
+  <!-- Top Actions Bar -->
+  <mat-card class="top-actions-card">
+    <div class="actions-row">
+      <div class="left-actions">
+        <button mat-raised-button color="primary" (click)="fetchFromApi()" [disabled]="loading" class="action-btn">
+          <mat-icon>cloud_download</mat-icon>
+          {{ loading ? 'Fetching...' : 'Fetch from API' }}
+        </button>
+
+        <mat-form-field appearance="outline" class="search-filter" *ngIf="apiDestinations.length > 0">
+          <mat-label>Search destinations</mat-label>
+          <input matInput [(ngModel)]="searchQuery" (keyup)="searchDestinations()" placeholder="Country, capital, region...">
+          <mat-icon matPrefix>search</mat-icon>
+          <button mat-icon-button matSuffix (click)="searchQuery = ''; searchDestinations()" *ngIf="searchQuery">
+            <mat-icon>clear</mat-icon>
+          </button>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="region-filter" *ngIf="apiDestinations.length > 0">
+          <mat-label>Filter by Region</mat-label>
+          <mat-select [(ngModel)]="selectedRegion" (selectionChange)="filterByRegion()">
+            <mat-option *ngFor="let region of regions" [value]="region">
+              {{ region }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="selection-actions" *ngIf="filteredDestinations.length > 0">
+          <button mat-stroked-button (click)="selectAll()" [disabled]="loading">
+            <mat-icon>select_all</mat-icon> Select All
+          </button>
+          <button mat-stroked-button (click)="clearSelection()" [disabled]="selectedDestinations.length === 0">
+            <mat-icon>clear</mat-icon> Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="right-actions" *ngIf="selectedDestinations.length > 0">
+        <mat-chip-set>
+          <mat-chip color="accent" selected>
+            {{ selectedDestinations.length }} selected
+          </mat-chip>
+        </mat-chip-set>
+        <button mat-raised-button color="accent" (click)="bulkAdd()" [disabled]="loading" class="add-btn">
+          <mat-icon>add_circle</mat-icon>
+          Add Selected to Database
+        </button>
+      </div>
+    </div>
+  </mat-card>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner></mat-spinner>
+    <p>Loading destinations...</p>
+  </div>
+
+  <!-- API Results -->
+  <div *ngIf="!loading && apiDestinations.length === 0">
+    <div class="welcome-state">
+      <mat-icon>travel_explore</mat-icon>
+      <h2>Welcome to Add Destinations</h2>
+      <p>Click the "Fetch from API" button to load destinations from the REST Countries API</p>
+      <button mat-raised-button color="primary" (click)="fetchFromApi()" class="fetch-btn">
+        <mat-icon>cloud_download</mat-icon>
+        Fetch Destinations
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="!loading && apiDestinations.length > 0">
+    <div class="section-header">
+      <h2>
+        <mat-icon>public</mat-icon>
+        Available Destinations
+        <span class="count-badge">{{ filteredDestinations.length }}</span>
+      </h2>
+      <p *ngIf="selectedRegion !== 'All'">Showing destinations in {{ selectedRegion }}</p>
+      <p *ngIf="selectedRegion === 'All'">Showing all destinations from API</p>
+    </div>
+
+    <div *ngIf="filteredDestinations.length === 0" class="empty-state">
+      <mat-icon>inbox</mat-icon>
+      <h3>No destinations available</h3>
+      <p *ngIf="selectedRegion !== 'All'">Try selecting a different region or refresh from API</p>
+      <p *ngIf="selectedRegion === 'All'">Click "Refresh from API" to fetch destinations</p>
+    </div>
+
+    <div class="destination-grid" *ngIf="filteredDestinations.length > 0">
+      <mat-card *ngFor="let dest of filteredDestinations" 
+                class="destination-card" 
+                [class.selected]="isSelected(dest)"
+                [class.approved]="isApproved(dest)"
+                (click)="toggleSelection(dest)">
+        <div class="approved-badge" *ngIf="isApproved(dest)">
+          <mat-icon>check_circle</mat-icon>
+          <span>Already Added</span>
+        </div>
+        <div class="selection-indicator" *ngIf="!isApproved(dest)">
+          <mat-checkbox [checked]="isSelected(dest)" 
+                        (click)="$event.stopPropagation()"
+                        (change)="toggleSelection(dest)"
+                        color="primary">
+          </mat-checkbox>
+        </div>
+        <div class="card-header">
+          <img [src]="dest.flagUrl" [alt]="dest.country" class="flag">
+        </div>
+        <mat-card-content>
+          <h3>{{ dest.country }}</h3>
+          <div class="info-row">
+            <mat-icon>location_city</mat-icon>
+            <span>{{ dest.capital || 'N/A' }}</span>
+          </div>
+          <div class="info-row">
+            <mat-icon>public</mat-icon>
+            <span>{{ dest.region }}</span>
+          </div>
+          <div class="info-row">
+            <mat-icon>people</mat-icon>
+            <span>{{ dest.population | number }}</span>
+          </div>
+        </mat-card-content>
+        <div class="click-hint" *ngIf="!isSelected(dest) && !isApproved(dest)">
+          <mat-icon>touch_app</mat-icon>
+          <span>Click to select</span>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>

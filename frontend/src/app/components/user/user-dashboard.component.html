@@ -1,0 +1,178 @@
+<mat-toolbar color="primary" class="toolbar">
+  <mat-icon class="toolbar-icon">explore</mat-icon>
+  <span class="toolbar-title">Welcome, {{ username }}!</span>
+  <span class="spacer"></span>
+  <button mat-raised-button [color]="showWishlist ? 'accent' : ''" (click)="toggleView()" class="view-toggle">
+    <mat-icon>{{ showWishlist ? 'explore' : 'favorite' }}</mat-icon>
+    {{ showWishlist ? 'Browse All' : 'My Wishlist' }} ({{ wishlist.length }})
+  </button>
+  <button mat-raised-button color="warn" (click)="authService.logout()">
+    <mat-icon>logout</mat-icon> Logout
+  </button>
+</mat-toolbar>
+
+<div class="container">
+  <!-- Messages -->
+  <mat-card *ngIf="errorMessage" class="message-card error-card">
+    <mat-icon>error</mat-icon>
+    <span>{{ errorMessage }}</span>
+  </mat-card>
+
+  <mat-card *ngIf="successMessage" class="message-card success-card">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ successMessage }}</span>
+  </mat-card>
+
+  <!-- Search Section (only when browsing all) -->
+  <mat-card class="search-card" *ngIf="!showWishlist">
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Search destinations</mat-label>
+      <input matInput [(ngModel)]="searchQuery" (keyup.enter)="search()" placeholder="Country, capital, or region...">
+      <mat-icon matPrefix>search</mat-icon>
+      <button mat-icon-button matSuffix (click)="search()" *ngIf="searchQuery">
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+      <button mat-icon-button matSuffix (click)="searchQuery = ''; loadDestinations()" *ngIf="searchQuery">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+  </mat-card>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner></mat-spinner>
+    <p>Loading destinations...</p>
+  </div>
+
+  <!-- All Destinations View -->
+  <div *ngIf="!showWishlist && !loading">
+    <div class="section-header">
+      <h2><mat-icon>public</mat-icon> Explore Destinations</h2>
+      <p>Discover amazing places around the world and add them to your wishlist</p>
+    </div>
+
+    <div class="destination-grid">
+      <mat-card *ngFor="let dest of destinations" class="destination-card">
+        <mat-card-content>
+          <div class="card-header-section">
+            <img [src]="dest.flagUrl" [alt]="dest.country" class="small-flag">
+            <h3>{{ dest.country }}</h3>
+          </div>
+          <div class="info-list">
+            <div class="info-item">
+              <mat-icon>location_city</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Capital</span>
+                <span class="info-text">{{ dest.capital }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <mat-icon>public</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Region</span>
+                <span class="info-text">{{ dest.region }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <mat-icon>people</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Population</span>
+                <span class="info-text">{{ dest.population | number }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <span class="currency-symbol">{{ dest.currency | currencySymbol }}</span>
+              <div class="info-content">
+                <span class="info-label">Currency</span>
+                <span class="info-text">{{ dest.currency }}</span>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+        <mat-card-actions>
+          <button mat-raised-button 
+                  [color]="dest.inWishlist ? 'accent' : 'primary'" 
+                  (click)="toggleWishlist(dest)"
+                  class="wishlist-btn">
+            <mat-icon>{{ dest.inWishlist ? 'check' : 'add' }}</mat-icon>
+            {{ dest.inWishlist ? 'In Wishlist' : 'Want to Visit' }}
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+    
+    <div class="pagination" *ngIf="totalElements > size">
+      <button mat-raised-button color="primary" (click)="previousPage()" [disabled]="page === 0">
+        <mat-icon>chevron_left</mat-icon> Previous
+      </button>
+      <span class="page-info">Page {{ page + 1 }} of {{ (totalElements / size) | number:'1.0-0' }}</span>
+      <button mat-raised-button color="primary" (click)="nextPage()" [disabled]="(page + 1) * size >= totalElements">
+        Next <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Wishlist View -->
+  <div *ngIf="showWishlist && !loading">
+    <div class="section-header">
+      <h2><mat-icon>favorite</mat-icon> My Travel Wishlist</h2>
+      <p>{{ wishlist.length }} destination{{ wishlist.length !== 1 ? 's' : '' }} you want to visit</p>
+    </div>
+
+    <div *ngIf="wishlist.length === 0" class="empty-state">
+      <mat-icon>favorite_border</mat-icon>
+      <h3>Your wishlist is empty</h3>
+      <p>Start exploring destinations and add your favorites!</p>
+      <button mat-raised-button color="primary" (click)="toggleView()">
+        <mat-icon>explore</mat-icon> Browse Destinations
+      </button>
+    </div>
+
+    <div class="destination-grid" *ngIf="wishlist.length > 0">
+      <mat-card *ngFor="let dest of wishlist" class="destination-card wishlist-card">
+        <mat-card-content>
+          <div class="card-header-section">
+            <img [src]="dest.flagUrl" [alt]="dest.country" class="small-flag">
+            <h3>{{ dest.country }}</h3>
+          </div>
+          <div class="info-list">
+            <div class="info-item">
+              <mat-icon>location_city</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Capital</span>
+                <span class="info-text">{{ dest.capital }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <mat-icon>public</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Region</span>
+                <span class="info-text">{{ dest.region }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <mat-icon>people</mat-icon>
+              <div class="info-content">
+                <span class="info-label">Population</span>
+                <span class="info-text">{{ dest.population | number }}</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <span class="currency-symbol">{{ dest.currency | currencySymbol }}</span>
+              <div class="info-content">
+                <span class="info-label">Currency</span>
+                <span class="info-text">{{ dest.currency }}</span>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+        <mat-card-actions>
+          <button mat-raised-button color="warn" (click)="toggleWishlist(dest)" class="remove-btn">
+            <mat-icon>remove_circle</mat-icon>
+            Remove from Wishlist
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  </div>
+</div>
